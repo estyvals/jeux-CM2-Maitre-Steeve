@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arcade Éducative - Maître Steeve</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <style>
+        body {
+            font-family: 'Fredoka', sans-serif;
+            /* Image de fond : Enfants et apprentissage */
+            background-image: linear-gradient(rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.85)), url('https://images.unsplash.com/photo-1509062522246-3755977927d7?q=80&w=2070&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            background-repeat: no-repeat;
+        }
+        .game-card {
+            transition: all 0.3s ease;
+        }
+        .game-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+        .btn-push {
+            transition: transform 0.1s;
+        }
+        .btn-push:active {
+            transform: scale(0.95);
+        }
+        .correct-anim {
+            animation: bounce 0.5s;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        /* Effet de verre dépoli pour les conteneurs */
+        .glass-panel {
+            background-color: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center">
+
+    <!-- Header avec Maître Steeve -->
+    <header class="w-full bg-white/90 backdrop-blur-md shadow-md p-4 sticky top-0 z-50 border-b border-white/50">
+        <div class="max-w-6xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <span class="text-3xl">🎓</span>
+                <div class="flex flex-col md:flex-row md:items-baseline md:gap-2">
+                    <h1 class="text-2xl font-bold text-sky-600">Arcade Éducative</h1>
+                    <span class="text-lg font-semibold text-slate-500 bg-sky-50 px-2 rounded-lg border border-sky-100">Maître Steeve</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="bg-amber-100/90 px-4 py-2 rounded-full text-amber-700 font-bold border border-amber-200 shadow-sm backdrop-blur-sm">
+                    Score : <span id="global-score">0</span> pts
+                </div>
+                <button onclick="resetApp()" class="text-sm text-slate-500 hover:text-red-500 font-semibold transition-colors bg-white/50 px-3 py-1 rounded-full hover:bg-white">Réinitialiser</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Menu (Subject Selection) -->
+    <main id="main-menu" class="w-full max-w-6xl mx-auto p-8 flex-grow flex flex-col justify-center glass-panel rounded-3xl my-8 shadow-2xl">
+        <div class="text-center mb-10">
+            <h2 class="text-4xl font-bold text-slate-700 mb-3">Choisis ta matière</h2>
+            <p class="text-slate-600 text-lg">Explore les leçons à travers des mini-jeux !</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 px-4">
+            <!-- Français Card -->
+            <div onclick="showCategories('francais')" class="game-card bg-white/90 rounded-3xl p-8 cursor-pointer border-b-8 border-indigo-200 hover:border-indigo-400 group shadow-lg">
+                <div class="flex justify-between items-start mb-4">
+                    <div class="bg-indigo-100 p-4 rounded-2xl">
+                        <span class="text-4xl">📚</span>
+                    </div>
+                    <span class="bg-indigo-50 text-indigo-600 px-3 py-1 rounded-full text-sm font-bold">4 Catégories</span>
+                </div>
+                <h3 class="text-3xl font-bold text-slate-800 mb-2 group-hover:text-indigo-600">Français</h3>
+                <p class="text-slate-500 mb-4 font-medium">Grammaire, Conjugaison, Orthographe et Lexique.</p>
+                <div class="w-full bg-slate-100 rounded-full h-3">
+                    <div id="prog-francais" class="bg-indigo-500 h-3 rounded-full transition-all duration-1000" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Maths Card -->
+            <div onclick="showCategories('maths')" class="game-card bg-white/90 rounded-3xl p-8 cursor-pointer border-b-8 border-emerald-200 hover:border-emerald-400 group shadow-lg">
+                <div class="flex justify-between items-start mb-4">
+                    <div class="bg-emerald-100 p-4 rounded-2xl">
+                        <span class="text-4xl">📐</span>
+                    </div>
+                    <span class="bg-emerald-50 text-emerald-600 px-3 py-1 rounded-full text-sm font-bold">5 Catégories</span>
+                </div>
+                <h3 class="text-3xl font-bold text-slate-800 mb-2 group-hover:text-emerald-600">Mathématiques</h3>
+                <p class="text-slate-500 mb-4 font-medium">Numération, Calcul, Géométrie, Grandeurs & Mesures.</p>
+                <div class="w-full bg-slate-100 rounded-full h-3">
+                    <div id="prog-maths" class="bg-emerald-500 h-3 rounded-full transition-all duration-1000" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Category Selection View -->
+    <div id="category-view" class="hidden w-full max-w-6xl mx-auto p-8 flex-grow flex flex-col glass-panel rounded-3xl my-8 shadow-2xl">
+        <button onclick="goBack('main')" class="self-start mb-6 flex items-center text-slate-600 hover:text-white hover:bg-slate-400 font-bold bg-white px-5 py-2 rounded-full shadow-sm transition-all">
+            ← Retour
+        </button>
+        <h2 id="category-title" class="text-4xl font-bold text-slate-700 mb-10 text-center drop-shadow-sm">Catégories</h2>
+        <div id="category-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <!-- Categories injected by JS -->
+        </div>
+    </div>
+
+    <!-- Game Interface -->
+    <div id="game-interface" class="hidden w-full max-w-4xl mx-auto p-6 flex-grow flex flex-col justify-center rounded-3xl my-6">
+        <div class="bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl overflow-hidden border border-white/60">
+            <!-- Game Header -->
+            <div id="game-header-bg" class="bg-indigo-600 p-6 flex justify-between items-center text-white">
+                <div class="flex items-center gap-3">
+                    <button onclick="goBack('category')" class="bg-white/20 hover:bg-white/30 p-2 rounded-lg backdrop-blur-sm transition hover:scale-105">
+                        ✕
+                    </button>
+                    <div>
+                        <h3 id="game-topic" class="font-bold text-lg">Sujet</h3>
+                        <p id="game-progress" class="text-xs opacity-80">Question 1/5</p>
+                    </div>
+                </div>
+                <div class="text-2xl font-bold font-mono bg-white/10 px-3 py-1 rounded-lg border border-white/10" id="timer">--</div>
+            </div>
+
+            <!-- Game Content -->
+            <div class="p-8 min-h-[400px] flex flex-col items-center justify-center">
+                
+                <!-- Question Area -->
+                <div id="question-area" class="text-center w-full mb-8">
+                    <span id="q-tag" class="inline-block px-3 py-1 rounded-full bg-slate-100 text-slate-500 text-xs font-bold mb-4 uppercase tracking-wider shadow-inner">Type</span>
+                    <h2 id="q-text" class="text-3xl md:text-4xl font-bold text-slate-800 leading-tight mb-2">Question ici ?</h2>
+                    <p id="q-sub" class="text-slate-500 mt-2 text-xl italic font-medium"></p>
+                </div>
+
+                <!-- Answer Area (Dynamic) -->
+                <div id="answer-area" class="w-full grid gap-4 max-w-2xl">
+                    <!-- Buttons or Inputs injected here -->
+                </div>
+
+                <!-- Feedback Area -->
+                <div id="feedback-area" class="hidden mt-8 p-6 rounded-2xl w-full text-center font-bold text-xl animate-pulse shadow-md border-2">
+                    <!-- Bravo / Raté -->
+                </div>
+                
+                <button id="next-btn" onclick="nextQuestion()" class="hidden mt-8 bg-slate-800 text-white px-10 py-4 rounded-2xl font-bold text-lg hover:bg-slate-700 shadow-lg transform transition hover:scale-105 active:scale-95">
+                    Question Suivante →
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Data & Logic -->
+    <script>
+        // --- 1. GAME DATA ---
+        const gameData = {
+            francais: {
+                color: 'indigo',
+                categories: [
+                    {
+                        id: 'grammaire', title: 'Grammaire', icon: '🏰',
+                        desc: 'Phrase, GN, Fonctions',
+                        questions: [
+                            { type: 'mcq', q: 'Quel est le type de cette phrase ?', sub: '"Range ta chambre tout de suite !"', options: ['Déclarative', 'Impérative', 'Interrogative'], ans: 1 },
+                            { type: 'mcq', q: 'Trouve le verbe conjugué.', sub: '"Les élèves écoutent attentivement le maître."', options: ['élèves', 'écoutent', 'attentivement'], ans: 1 },
+                            { type: 'mcq', q: 'Quelle est la fonction de "une pomme" ?', sub: '"Je mange une pomme."', options: ['Sujet', 'COD', 'COI', 'CC'], ans: 1 },
+                            { type: 'mcq', q: 'Quelle est la nature de "Le" ?', sub: '"Le petit chat dort."', options: ['Nom', 'Verbe', 'Déterminant'], ans: 2 },
+                            { type: 'mcq', q: 'Trouve le Complément du Nom.', sub: '"La voiture de mon père est rouge."', options: ['La voiture', 'de mon père', 'est rouge'], ans: 1 }
+                        ]
+                    },
+                    {
+                        id: 'conjugaison', title: 'Conjugaison', icon: '⏳',
+                        desc: 'Passé, Présent, Futur',
+                        questions: [
+                            { type: 'input', q: 'Conjugue "Finir" au Présent (Tu)', sub: 'Tu ______ tes devoirs.', ans: 'finis' },
+                            { type: 'input', q: 'Conjugue "Avoir" au Futur (Nous)', sub: 'Demain, nous ______ congé.', ans: 'aurons' },
+                            { type: 'mcq', q: 'Quel est ce temps ?', sub: '"Ils chantaient une chanson."', options: ['Présent', 'Imparfait', 'Passé Simple'], ans: 1 },
+                            { type: 'input', q: 'Participe passé de "Prendre"', sub: 'J\'ai ______ mon sac.', ans: 'pris' },
+                            { type: 'mcq', q: 'Conjugue "Aller" au Passé Composé (Je)', sub: 'Je ... au cinéma.', options: ['suis allé', 'ai allé', 'vais allé'], ans: 0 }
+                        ]
+                    },
+                    {
+                        id: 'orthographe', title: 'Orthographe', icon: '✍️',
+                        desc: 'Accords & Homophones',
+                        questions: [
+                            { type: 'mcq', q: 'Choisis le bon homophone.', sub: 'Il ___ parti à la plage.', options: ['a', 'à'], ans: 1 }, 
+                            { type: 'mcq', q: 'Choisis le bon homophone.', sub: 'Mon frère ___ content.', options: ['et', 'est'], ans: 1 },
+                            { type: 'mcq', q: 'Accord du groupe nominal', sub: 'Des chevaux...', options: ['blanc', 'blancs', 'blanches'], ans: 1 },
+                            { type: 'mcq', q: 'Quel ou Qu\'elle ?', sub: '___ heure est-il ?', options: ['Quel', 'Quelle', 'Qu\'elle'], ans: 1 },
+                            { type: 'mcq', q: 'Infinitif ou Participe Passé ?', sub: 'Il a réussi à ...', options: ['mangé', 'manger'], ans: 1 } 
+                        ]
+                    },
+                    {
+                        id: 'lexique', title: 'Lexique', icon: '📖',
+                        desc: 'Sens & Vocabulaire',
+                        questions: [
+                            { type: 'mcq', q: 'Trouve le synonyme de "Beau"', sub: '', options: ['Laid', 'Magnifique', 'Grand'], ans: 1 },
+                            { type: 'mcq', q: 'Quel est le niveau de langage ?', sub: '"T\'as vu le film ?"', options: ['Familier', 'Courant', 'Soutenu'], ans: 0 },
+                            { type: 'mcq', q: 'Quel est le contraire de "Monter" ?', sub: '', options: ['Grandir', 'Descendre', 'Sauter'], ans: 1 },
+                            { type: 'mcq', q: 'Trouve le mot générique (mot étiquette)', sub: 'Pomme, Poire, Banane', options: ['Légumes', 'Fruits', 'Objets'], ans: 1 },
+                            { type: 'input', q: 'Préfixe contraire', sub: 'Ajoute un préfixe à "heureux" pour dire le contraire.', ans: 'malheureux' }
+                        ]
+                    }
+                ]
+            },
+            maths: {
+                color: 'emerald',
+                categories: [
+                    {
+                        id: 'numeration', title: 'Numération', icon: '🔢',
+                        desc: 'Grands nombres & Fractions',
+                        questions: [
+                            { type: 'mcq', q: 'Comment s\'écrit : Trois-millions ?', sub: '', options: ['3 000', '3 000 000', '300 000'], ans: 1 },
+                            { type: 'mcq', q: 'Quelle fraction est égale à 0,5 ?', sub: '', options: ['1/4', '1/2', '3/4'], ans: 1 },
+                            { type: 'mcq', q: 'Quel est le chiffre des dixièmes ?', sub: 'Dans le nombre 12,45', options: ['2', '4', '5'], ans: 1 },
+                            { type: 'mcq', q: 'Compare ces nombres', sub: '12,8 ... 12,15', options: ['>', '<', '='], ans: 0 },
+                            { type: 'input', q: 'Écris en chiffres', sub: 'Cent-vingt', ans: '120' }
+                        ]
+                    },
+                    {
+                        id: 'calcul', title: 'Calcul', icon: '🧮',
+                        desc: 'Opérations (+ - x :)',
+                        questions: [
+                            { type: 'input', q: 'Calcul Mental', sub: '50 x 10', ans: '500' },
+                            { type: 'input', q: 'Addition', sub: '125 + 25', ans: '150' },
+                            { type: 'mcq', q: 'Résultat de 6 x 7 ?', sub: '', options: ['42', '36', '48'], ans: 0 },
+                            { type: 'input', q: 'Soustraction', sub: '100 - 35', ans: '65' },
+                            { type: 'mcq', q: 'Quel est le reste de 10 : 3 ?', sub: '', options: ['1', '2', '0'], ans: 0 }
+                        ]
+                    },
+                    {
+                        id: 'geometrie', title: 'Géométrie', icon: '📐',
+                        desc: 'Figures & Propriétés',
+                        questions: [
+                            { type: 'mcq', q: 'Combien de côtés a un quadrilatère ?', sub: '', options: ['3', '4', '5'], ans: 1 },
+                            { type: 'mcq', q: 'Quel angle mesure 90° ?', sub: '', options: ['Aigu', 'Obtus', 'Droit'], ans: 2 },
+                            { type: 'mcq', q: 'Quelle figure a 3 côtés ?', sub: '', options: ['Carré', 'Triangle', 'Cercle'], ans: 1 },
+                            { type: 'mcq', q: 'Des droites qui ne se croisent jamais sont...', sub: '', options: ['Perpendiculaires', 'Parallèles', 'Sécantes'], ans: 1 },
+                            { type: 'mcq', q: 'Un carré a...', sub: '', options: ['4 angles droits', '2 angles droits', '0 angle droit'], ans: 0 }
+                        ]
+                    },
+                    {
+                        id: 'grandeurs', title: 'Mesures', icon: '⚖️',
+                        desc: 'Aires, Masses, Durées',
+                        questions: [
+                            { type: 'input', q: 'Convertis', sub: '1 km = ... m', ans: '1000' },
+                            { type: 'mcq', q: 'Formule de l\'aire du Carré ?', sub: 'Côté = c', options: ['c + c', 'c x 4', 'c x c'], ans: 2 },
+                            { type: 'mcq', q: 'Combien de minutes dans 1h30 ?', sub: '', options: ['60', '90', '100'], ans: 1 },
+                            { type: 'mcq', q: 'L\'unité principale de longueur est...', sub: '', options: ['Le gramme', 'Le litre', 'Le mètre'], ans: 2 },
+                            { type: 'input', q: 'Périmètre d\'un carré de 5cm', sub: 'Réponds juste le nombre', ans: '20' }
+                        ]
+                    }
+                ]
+            }
+        };
+
+        // --- 2. STATE MANAGEMENT ---
+        let currentSubject = '';
+        let currentCategory = null;
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let categoryScore = 0;
+
+        // --- 3. NAVIGATION FUNCTIONS ---
+        function showCategories(subject) {
+            currentSubject = subject;
+            document.getElementById('main-menu').classList.add('hidden');
+            document.getElementById('category-view').classList.remove('hidden');
+            
+            const data = gameData[subject];
+            const titleEl = document.getElementById('category-title');
+            const gridEl = document.getElementById('category-grid');
+            
+            titleEl.innerHTML = `<span class="text-${data.color}-600 bg-white/80 px-4 py-2 rounded-xl">${subject === 'francais' ? 'Français' : 'Mathématiques'}</span>`;
+            
+            gridEl.innerHTML = data.categories.map((cat, index) => `
+                <div onclick="startGame('${index}')" class="btn-push bg-white/90 border-2 border-${data.color}-100 p-6 rounded-2xl cursor-pointer hover:border-${data.color}-400 hover:shadow-xl flex flex-col items-center text-center shadow-md transition-all">
+                    <div class="text-6xl mb-4 transform group-hover:scale-110 transition-transform">${cat.icon}</div>
+                    <h3 class="font-bold text-2xl text-slate-700">${cat.title}</h3>
+                    <p class="text-md text-slate-500 mt-2 font-medium">${cat.desc}</p>
+                    <button class="mt-5 bg-${data.color}-100 text-${data.color}-700 px-6 py-2 rounded-full text-sm font-bold uppercase tracking-wider hover:bg-${data.color}-200 transition-colors">JOUER</button>
+                </div>
+            `).join('');
+        }
+
+        function goBack(to) {
+            if(to === 'main') {
+                document.getElementById('category-view').classList.add('hidden');
+                document.getElementById('main-menu').classList.remove('hidden');
+            } else if (to === 'category') {
+                document.getElementById('game-interface').classList.add('hidden');
+                document.getElementById('category-view').classList.remove('hidden');
+            }
+        }
+
+        // --- 4. GAME ENGINE ---
+        function startGame(catIndex) {
+            currentCategory = gameData[currentSubject].categories[catIndex];
+            currentQuestionIndex = 0;
+            categoryScore = 0;
+
+            document.getElementById('category-view').classList.add('hidden');
+            document.getElementById('game-interface').classList.remove('hidden');
+
+            // Set Header Colors
+            const header = document.getElementById('game-header-bg');
+            const color = currentSubject === 'francais' ? 'indigo' : 'emerald';
+            header.className = `bg-${color}-500 p-6 flex justify-between items-center text-white`;
+
+            document.getElementById('game-topic').innerText = currentCategory.title;
+            
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const qData = currentCategory.questions[currentQuestionIndex];
+            
+            // UI Reset
+            document.getElementById('next-btn').classList.add('hidden');
+            document.getElementById('feedback-area').classList.add('hidden');
+            document.getElementById('feedback-area').className = "hidden mt-8 p-6 rounded-2xl w-full text-center font-bold text-xl animate-pulse shadow-md border-2"; 
+            document.getElementById('answer-area').innerHTML = '';
+            
+            // Set Text
+            document.getElementById('game-progress').innerText = `Question ${currentQuestionIndex + 1}/${currentCategory.questions.length}`;
+            document.getElementById('q-tag').innerText = qData.type === 'mcq' ? 'QUIZ' : 'SAISIE';
+            document.getElementById('q-text').innerText = qData.q;
+            document.getElementById('q-sub').innerText = qData.sub;
+
+            // Render Inputs
+            const area = document.getElementById('answer-area');
+            const color = currentSubject === 'francais' ? 'indigo' : 'emerald';
+
+            if (qData.type === 'mcq') {
+                area.className = "w-full grid grid-cols-1 md:grid-cols-2 gap-4 max-w-2xl";
+                qData.options.forEach((opt, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = `btn-push p-5 rounded-2xl border-2 border-slate-200 text-xl font-semibold text-slate-600 hover:border-${color}-400 hover:bg-${color}-50 bg-white transition-colors shadow-sm`;
+                    btn.innerText = opt;
+                    btn.onclick = () => checkAnswer(idx, qData.ans, qData.type);
+                    area.appendChild(btn);
+                });
+            } else if (qData.type === 'input') {
+                area.className = "w-full flex flex-col gap-4 max-w-md mx-auto";
+                const input = document.createElement('input');
+                input.type = "text";
+                input.id = "user-input";
+                input.className = "p-5 rounded-2xl border-2 border-slate-300 text-center text-3xl outline-none focus:border-blue-500 shadow-sm text-slate-700";
+                input.placeholder = "Ta réponse...";
+                
+                const btn = document.createElement('button');
+                btn.className = `bg-${color}-500 text-white p-5 rounded-2xl font-bold text-xl hover:bg-${color}-600 shadow-md transition-transform active:scale-95 mt-2`;
+                btn.innerText = "Valider";
+                btn.onclick = () => checkAnswer(document.getElementById('user-input').value, qData.ans, qData.type);
+                
+                area.appendChild(input);
+                area.appendChild(btn);
+                input.focus();
+                
+                // Allow Enter key
+                input.addEventListener("keypress", function(event) {
+                    if (event.key === "Enter") btn.click();
+                });
+            }
+        }
+
+        function checkAnswer(userAns, correctAns, type) {
+            let isCorrect = false;
+
+            if (type === 'mcq') {
+                isCorrect = (userAns === correctAns);
+                // Disable buttons
+                const buttons = document.getElementById('answer-area').children;
+                for(let btn of buttons) { btn.disabled = true; }
+                // Highlight
+                if(isCorrect) buttons[userAns].classList.add('bg-green-100', 'border-green-500', 'text-green-700');
+                else {
+                    buttons[userAns].classList.add('bg-red-100', 'border-red-500', 'text-red-700');
+                    buttons[correctAns].classList.add('bg-green-100', 'border-green-500', 'text-green-700'); // Show correct
+                }
+            } else if (type === 'input') {
+                // Normalize string (remove accents, lowercase, trim)
+                const normalize = (str) => str.toString().toLowerCase().trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+                isCorrect = normalize(userAns) === normalize(correctAns);
+            }
+
+            const feedback = document.getElementById('feedback-area');
+            feedback.classList.remove('hidden');
+            
+            if (isCorrect) {
+                feedback.classList.add('bg-green-100', 'text-green-600', 'border-green-200');
+                feedback.innerHTML = "✨ Bravo ! C'est la bonne réponse !";
+                score += 10;
+                categoryScore++;
+                updateScore();
+                confetti({ particleCount: 80, spread: 70, origin: { y: 0.7 }, colors: ['#4ade80', '#60a5fa', '#f59e0b'] });
+            } else {
+                feedback.classList.add('bg-red-100', 'text-red-600', 'border-red-200');
+                feedback.innerHTML = `❌ Oups ! La bonne réponse était : <br> <span class="text-slate-800 text-2xl mt-2 block">${type === 'mcq' ? gameData[currentSubject].categories[gameData[currentSubject].categories.indexOf(currentCategory)].questions[currentQuestionIndex].options[correctAns] : correctAns}</span>`;
+            }
+
+            document.getElementById('next-btn').classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < currentCategory.questions.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            const area = document.getElementById('game-interface');
+            const total = currentCategory.questions.length;
+            const percentage = (categoryScore / total) * 100;
+            let msg = percentage === 100 ? "PARFAIT ! 🏆" : (percentage >= 50 ? "Bien joué ! 👍" : "Tu peux faire mieux ! 💪");
+
+            area.innerHTML = `
+                <div class="bg-white/95 backdrop-blur-md rounded-3xl shadow-xl border border-white p-12 text-center max-w-lg mx-auto animate-fade-in">
+                    <div class="text-7xl mb-6 bounce">${percentage === 100 ? '🌟' : '🏁'}</div>
+                    <h2 class="text-4xl font-bold text-slate-800 mb-2">Terminé !</h2>
+                    <p class="text-2xl text-slate-500 mb-8">${msg}</p>
+                    
+                    <div class="bg-slate-50 rounded-2xl p-8 mb-8 border border-slate-100">
+                        <p class="text-sm text-slate-400 uppercase font-bold tracking-widest mb-2">Score de la session</p>
+                        <p class="text-5xl font-bold text-indigo-600">${categoryScore} / ${total}</p>
+                    </div>
+
+                    <button onclick="location.reload()" class="w-full bg-indigo-600 text-white py-4 rounded-2xl font-bold text-lg hover:bg-indigo-700 shadow-lg transition-transform active:scale-95">Retour au Menu</button>
+                </div>
+            `;
+            
+            // Trigger confetti storm if perfect
+            if(percentage === 100) {
+                var duration = 3 * 1000;
+                var animationEnd = Date.now() + duration;
+                var defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 0 };
+                var random = (min, max) => Math.random() * (max - min) + min;
+                var interval = setInterval(function() {
+                    var timeLeft = animationEnd - Date.now();
+                    if (timeLeft <= 0) return clearInterval(interval);
+                    var particleCount = 50 * (timeLeft / duration);
+                    confetti(Object.assign({}, defaults, { particleCount, origin: { x: random(0.1, 0.3), y: Math.random() - 0.2 } }));
+                    confetti(Object.assign({}, defaults, { particleCount, origin: { x: random(0.7, 0.9), y: Math.random() - 0.2 } }));
+                }, 250);
+            }
+        }
+
+        function updateScore() {
+            document.getElementById('global-score').innerText = score;
+        }
+
+        function resetApp() {
+            if(confirm("Veux-tu réinitialiser ton score ?")) {
+                location.reload();
+            }
+        }
+
+    </script>
+</body>
+</html>
